@@ -25,7 +25,11 @@
     if (/MAXIMILES/.test(t)) return { bank: "İş Bankası", card: "Maximiles", tr: true };
     if (/MAXIMUM/.test(t) && /KREDI KARTI HESAP OZETI/.test(t)) return { bank: "İş Bankası", card: "Maximum", tr: true };
     if (/QNB/.test(t)) return { bank: "QNB", card: "QNB", tr: false };
-    if (/VAKIF|WORLDPUAN/.test(t)) return { bank: "VakıfBank", card: "VakıfBank", tr: false };
+    if (/VAKIF|WORLDPUAN/.test(t)) {
+      // VakıfBank ekstresi iki biçimde gelebilir: "1,234.56" (bankadan indirilen) ya da "1.234,56" (telefondan kaydedilen)
+      const trN = (text.match(/(^|[\s+])\d{1,3}(\.\d{3})*,\d{2}(?=\s|$)/gm) || []).length, enN = (text.match(/(^|[\s+])\d{1,3}(,\d{3})*\.\d{2}(?=\s|$)/gm) || []).length;
+      return { bank: "VakıfBank", card: "VakıfBank", tr: trN > enN };
+    }
     return { bank: "", card: "Kart", tr: /\d\.\d{3},\d{2}/.test(text) && !/\d,\d{3}\.\d{2}/.test(text), unknown: true };
   }
 
@@ -56,7 +60,7 @@
     [/A101|BIM |SOK MARKET|CARREFOUR|MACROCENTER|METRO /, "Market", null],
     [/LIME/, "Ulaşım", "Lime scooter"], [/BITAKSI|MOKAUNTED/, "Ulaşım", "BiTaksi"], [/BOLT/, "Ulaşım", "Bolt"], [/UBER/, "Ulaşım", "Uber"],
     [/TIKTAK|TKTAKKRALA|TIKTAKKIRALA/, "Ulaşım", "TikTak araç kiralama"], [/HOP SCOOT|HOP SCOOTER/, "Ulaşım", "Hop scooter"],
-    [/HGS/, "Ulaşım", "HGS yükleme"], [/TAKSI|SITAXI|POAS/, "Ulaşım", null], [/VALE/, "Ulaşım", "Vale"], [/PETROL|OPET|SHELL|\bBP\b|AKARYAKIT|TOTAL ENERJI/, "Ulaşım", null],
+    [/HGS/, "Ulaşım", "HGS yükleme"], [/\bTAKSI(?!T)|SITAXI|POAS/, "Ulaşım", null], [/VALE/, "Ulaşım", "Vale"], [/PETROL|OPET|SHELL|\bBP\b|AKARYAKIT|TOTAL ENERJI/, "Ulaşım", null],
     [/OTOPARK|TAYA YOLCU|ISPARK/, "Ulaşım", null], [/OTOMOTIV/, "Ulaşım", null],
     [/TKPAY \/ AJET|AJET/, "Seyahat", "AJet"], [/TURKISH AIRLINES|TKPAY|THY/, "Seyahat", "THY"], [/PEGASUS/, "Seyahat", "Pegasus"],
     [/HILTON|HOTEL|OTEL/, "Seyahat", null], [/LOUNGE IST|PPL LOUNGE|HAVA ?LIMANI|HAVALIMANI/, "Seyahat", null], [/LOUNGE|BAR |PUB |CLUB/, "Eğlence", null], [/TURIZM|TOUR/, "Seyahat", null],
@@ -68,7 +72,7 @@
     [/PARASUT|LOGO YAZILIM|HIGGSFIELD|WAVES|OPENAI|ANTHROPIC|ADOBE|CANVA|NOTION|FACEBK|FB\.ME|FACEBOOK|GOOGLE\*? ?WORKSPACE|LINKTREE|WETRANSFER|SPLICE/, "İş", null],
     [/KUAFOR|BERBER|LOSTRA|KOZMETIK|SEPHORA|GRATIS|WATSONS|MAKYAJ|PARFUM|PARF|ROSSMA|GUZELLIK/, "Bakım", null],
     [/V\.D\.|VERGI DAIRESI|GIB\.GOV/, "Diğer", "Vergi ödemesi"], [/SGK|VERGI/, "Diğer", null],
-    [/AY MARKA|GURBUZ|GRBZ|TRENDYOL|HEPSIBURADA|AMAZON|BEYMEN|ZARA|PRADA|STONE|LA VALLEE|INTIMISSIMI|LULULEMON|SUPERSTEP|DECATHLON|TEKNOSA|MEDIAMARKT|MEDIA MARKT|MANGO|OYSHO|H&M|HENNES|SAGAZA|DIESEL|NOCTURNE|ZUHAL MUZIK|APPLE STORE|KUYUM|MAGAZA|TEKSTIL|TEKST|STORE|SHOPIER|BOYNER|MAVI|LC WAIKIKI|UNIFREE|DUTY FREE|OFFENDER|NARKONTEKS|ADESA|POLISSEPETI|CRAFTLABEL|KRAFTCOVER/, "Alışveriş", null],
+    [/AY MARKA|GURBUZ|GRBZ|TRENDYOL|HEPSIBURADA|AMAZON|BEYMEN|ZARA|PRADA|STONE|LA VALLEE|INTIMISSIMI|LULULEMON|SUPERSTEP|DECATHLON|TEKNOSA|\bAVM\b|MEDIAMARKT|MEDIA MARKT|MANGO|OYSHO|H&M|HENNES|SAGAZA|DIESEL|NOCTURNE|ZUHAL MUZIK|APPLE STORE|KUYUM|MAGAZA|TEKSTIL|TEKST|STORE|SHOPIER|BOYNER|MAVI|LC WAIKIKI|UNIFREE|DUTY FREE|OFFENDER|NARKONTEKS|ADESA|POLISSEPETI|CRAFTLABEL|KRAFTCOVER/, "Alışveriş", null],
     [/LOKANTA|RESTORAN|RESTAURANT|OCAKBASI|KEBAP|KOFTE|DONER|BURGER|PIZZA|STEAKHOUSE|CAFE|KAFE|KAHVE|DONDURMA|BUFE|BALIK|CATERING|PASTANE|MIDPOINT|KANATCI|HAMSI|KASE NO|FINDIK OCAGI|SALONU|FIKO|HAMSIBURNU|AMBURNU|LILLO/, "Yemek", null],
     [/MARKET|GIDA|BAKKAL|CIFLIK|MANAV|KASAP|SARKUTERI|FIRINI|FIRIN|DOGAL|DENIZ URUN|GULMAR|GLMAR|KARMAR|^ER MAR|SECCO/, "Market", null],
   ];
@@ -352,7 +356,7 @@
     const pFrom = kesim ? addDays(addMonths(kesim, -1), 1) : null;
 
     let prev = null, debt = null;
-    if (B.card === "VakıfBank") { prev = grabAmount(lines, /ONCEKI DONEM HESAP OZETI BAKIYENIZ|ONCEKI HESAP BAKIYESI/, false); debt = grabAmount(lines, /DONEM BORCUNUZ/, false); }
+    if (B.card === "VakıfBank") { prev = grabAmount(lines, /ONCEKI DONEM HESAP OZETI BAKIYENIZ|ONCEKI HESAP BAKIYESI/, B.tr); debt = grabAmount(lines, /DONEM BORCUNUZ/, B.tr); }
     else if (B.card === "QNB") { prev = grabAmount(lines, /NCEKI D.?NEM BAKIYENIZ/, false); debt = grabAmount(lines, /^D.?NEM BORCU\s*:/, false); }
     else if (B.card === "Maximiles" || B.card === "Maximum") { prev = grabAmount(lines, /ONCEKI HESAP OZETI BAKIYENIZ/, true); debt = grabAmount(lines, /HESAP OZETI BORCU/, true); }
 
